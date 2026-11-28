@@ -318,20 +318,25 @@ is the 3.3 V **`sg13_hv_nmos`**.
 
 **In the window:**
 
-1. **LUT** → `sg13_hv_nmos`, **Corner** → TT, **Temp** → 27.
-2. Fill the five fields, leaving **L empty** — L becomes the x axis:
+The sidebar on the left runs top to bottom in the order you work.
+
+1. Under **2 Device**: **model** → `sg13_hv_nmos`, **corner** → TT,
+   **°C** → 27.
+2. Under **3 Operating point**, fill the five fields, leaving **L empty**
+   — L becomes the x axis:
    - size: **ID** = `20u`
    - inversion: **gm/ID** = `10`
    - L: *(empty)*
    - VDS = `0.9`, VSB = `0`
-3. In the **Results** table, press **Plot** beside **gm/gds**. You get
-   gm/gds against L.
+3. In the table under **4 The device**, double-click **gm/gds**. You get
+   gm/gds against L in the active view (right-click a row instead to
+   overlay it on what is already drawn).
 4. Click anywhere on the plot to place the cursor, then type `50` in
-   the y readout under the plot and press **Enter**. With a single curve
+   the **y** box under the plot and press **Enter**. With a single curve
    drawn, the cursor moves along it to the length that gives 50:
    **L ≈ 543 nm**.
 5. Type `543n` into the **L** field and press **Enter**. All five fields
-   are filled now, so the **Results** column shows the device:
+   are filled now, so the table under **4 The device** shows it:
    **W ≈ 4.65 µm**, VGS ≈ 787 mV, fT ≈ 3.6 GHz, ro ≈ 250 kΩ, …
 
 **The same from the command line:**
@@ -351,7 +356,10 @@ current only sets its *size*.
 **gm/ID** empty instead and put several lengths in L
 (`0.5u, 0.6u, 0.8u, 1u`). Plot gm/gds; you get one curve per length
 against gm/ID. Put the cursor at gm/ID = 10 and type `50`: the cursor
-reads *between* the curves and returns the same L.
+reads *between* the curves and returns the same L in the **curve** box.
+
+Each sheet holds four views, **A** to **D**; pick the one the sidebar
+edits under **1 Active view**, and add sheets with **+ sheet**.
 
 ---
 

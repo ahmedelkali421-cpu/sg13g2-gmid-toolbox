@@ -66,6 +66,64 @@ INV_KINDS = ["VGS", "Vstar", "gm/ID", "W", "ID"]
 INV_KEY = {"VGS": "VGS", "Vstar": "VSTAR", "gm/ID": "GMID",
            "W": "W", "ID": "ID"}
 SLOTS = "ABCD"
+
+# Our own look: slate sidebar, teal accent, white plot cards.
+PALETTE = ["#0d9488", "#e76f51", "#3d5a80", "#e9c46a", "#8e7dbe",
+           "#2a9d8f", "#d1495b", "#6c757d"]
+matplotlib.rcParams.update({
+    "axes.prop_cycle": matplotlib.cycler(color=PALETTE),
+    "axes.edgecolor": "#9aa5b1", "axes.labelcolor": "#243b53",
+    "xtick.color": "#486581", "ytick.color": "#486581",
+    "axes.grid": True, "grid.color": "#e4e7eb", "grid.linewidth": 0.8,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "legend.frameon": False, "font.size": 8.5,
+    "axes.titlesize": 9, "axes.titleweight": "bold",
+    "axes.titlecolor": "#243b53", "lines.linewidth": 1.6})
+STYLE = """
+QMainWindow, QWidget#central { background:#eef1f4; }
+QFrame#sidebar { background:#1f2933; font-size:12px; }
+QFrame#sidebar QLabel { color:#cbd2d9; }
+QFrame#sidebar QLabel#brand { color:#ffffff; font-size:20px;
+    font-weight:600; }
+QFrame#sidebar QLabel#tagline { color:#7b8794; font-size:11px;
+    margin-bottom:4px; }
+QFrame#sidebar QLabel#step { color:#5eead4; font-size:12px;
+    margin-top:4px; padding-bottom:2px;
+    border-bottom:1px solid #323f4b; }
+QFrame#sidebar QLabel#hint { color:#7b8794; font-size:10px; }
+QFrame#sidebar QLineEdit, QFrame#sidebar QComboBox {
+    background:#323f4b; color:#f5f7fa; border:1px solid #3e4c59;
+    border-radius:4px; padding:1px 6px; min-height:20px; }
+QFrame#sidebar QLineEdit:focus { border:1px solid #14b8a6; }
+QFrame#sidebar QComboBox QAbstractItemView { background:#323f4b;
+    color:#f5f7fa; border:1px solid #3e4c59; outline:0;
+    selection-background-color:#0d9488; selection-color:#ffffff; }
+QFrame#sidebar QCheckBox { color:#9aa5b1; }
+QFrame#sidebar QPushButton, QFrame#sidebar QToolButton {
+    background:#323f4b; color:#e4e7eb; border:1px solid #3e4c59;
+    border-radius:4px; padding:2px 10px; min-height:20px; }
+QFrame#sidebar QPushButton:hover, QFrame#sidebar QToolButton:hover {
+    border-color:#14b8a6; }
+QFrame#sidebar QPushButton#seg:checked { background:#0d9488;
+    color:#ffffff; border-color:#0d9488; font-weight:600; }
+QFrame#sidebar QPushButton#primary { background:#0d9488; color:#ffffff;
+    border-color:#0d9488; font-weight:600; }
+QTableWidget#results { background:#1f2933; alternate-background-color:
+    #243240; color:#e4e7eb; border:none; selection-background-color:
+    #0d9488; }
+QTableWidget#results QHeaderView::section { background:#1f2933;
+    color:#7b8794; border:none; border-bottom:1px solid #323f4b;
+    padding:3px; font-size:10px; }
+QLabel#caption { color:#7b8794; font-size:10px; letter-spacing:1px; }
+QPlainTextEdit#activity { background:#ffffff; color:#486581;
+    border:1px solid #d5dbe1; border-radius:6px;
+    font-family:monospace; font-size:11px; }
+QTabWidget::pane { border:none; }
+QTabBar::tab { background:transparent; color:#7b8794; padding:6px 14px;
+    border:none; border-bottom:2px solid transparent; }
+QTabBar::tab:selected { color:#0d9488; border-bottom:2px solid #0d9488;
+    font-weight:600; }
+"""
 STYLES = ["-", ":", "--", "-."]
 
 
@@ -254,7 +312,7 @@ class PlotCell(QtWidgets.QFrame):
         self.canvas.mpl_connect("button_press_event", self.on_click)
         v.addWidget(self.canvas, 1)
         h = QtWidgets.QHBoxLayout()
-        self.xlab = QtWidgets.QLabel("X-axis")
+        self.xlab = QtWidgets.QLabel("x")
         self.xedit = QtWidgets.QLineEdit()
         self.xedit.setFixedWidth(80)
         self.xedit.returnPressed.connect(self.on_xedit)
@@ -263,7 +321,7 @@ class PlotCell(QtWidgets.QFrame):
         dn.setText("▼")
         up.clicked.connect(lambda: self.step(+1))
         dn.clicked.connect(lambda: self.step(-1))
-        self.plab = QtWidgets.QLabel("Parameter")
+        self.plab = QtWidgets.QLabel("curve")
         self.pbox = QtWidgets.QComboBox()
         self.pbox.setMinimumWidth(120)
         self.pbox.setEditable(True)
@@ -274,7 +332,7 @@ class PlotCell(QtWidgets.QFrame):
         self.pbox.setToolTip(
             "pick a drawn curve, or TYPE any value (e.g. 220n): the "
             "cursor then reads BETWEEN the curves")
-        self.ylab = QtWidgets.QLabel("Y-axis")
+        self.ylab = QtWidgets.QLabel("y")
         self.yout = QtWidgets.QLineEdit()
         self.yout.setFixedWidth(95)
         self.yout.returnPressed.connect(self.on_ytyped)
@@ -311,8 +369,11 @@ class PlotCell(QtWidgets.QFrame):
         super().mousePressEvent(ev)
 
     def mark(self, on):
-        self.setStyleSheet("PlotCell{border:2px solid #4a7fb5;}" if on
-                           else "PlotCell{border:1px solid #b0b0b0;}")
+        self.setStyleSheet(
+            "PlotCell{border:2px solid #0d9488; border-radius:6px;"
+            "background:#ffffff;}" if on else
+            "PlotCell{border:1px solid #d5dbe1; border-radius:6px;"
+            "background:#ffffff;}")
 
     # ---- computing ------------------------------------------------------
     def compute(self):
@@ -533,16 +594,16 @@ class PlotCell(QtWidgets.QFrame):
         ax = self.ax
         ax.clear()
         st = self.st
-        ax.set_title(f"Plot {self.name}"
-                     + (f" ({st['dev']})" if self.members else ""),
+        ax.set_title(f"{self.name[-1]}"
+                     + (f"  ·  {st['dev']}" if self.members else ""),
                      fontsize=9, loc="left")
-        ax.grid(True, alpha=0.3)
+        ax.grid(True)
         self.pbox.blockSignals(True)
         self.pbox.clear()
         if not self.members or not st["traces"]:
-            self.xlab.setText("X-axis")
-            self.plab.setText("Parameter")
-            self.ylab.setText("Y-axis")
+            self.xlab.setText("x")
+            self.plab.setText("curve")
+            self.ylab.setText("y")
             self.xedit.setText("")
             self.yout.setText("")
             self.pbox.blockSignals(False)
@@ -569,7 +630,7 @@ class PlotCell(QtWidgets.QFrame):
             self.pbox.setEditText(self.plabel())
         self.pbox.blockSignals(False)
         self.xlab.setText(self.which)
-        self.plab.setText("Parameter" if many else "")
+        self.plab.setText("curve" if many else "")
         self.ylab.setText(labels[0])
         vals = self.read_cursor()
         if vals is None:
@@ -587,9 +648,11 @@ class PlotCell(QtWidgets.QFrame):
                 ax.annotate("\n".join(lines), (x, vals[0]),
                             xytext=(22, 22), textcoords="offset points",
                             fontsize=8,
-                            bbox=dict(boxstyle="round", fc="#f4c7cf",
-                                      ec="#b06070"),
-                            arrowprops=dict(arrowstyle="->", color="k"))
+                            bbox=dict(boxstyle="round,pad=0.35", fc="#ffffff",
+                                      ec="#0d9488", lw=1.2),
+                            family="monospace", color="#243b53",
+                            arrowprops=dict(arrowstyle="-|>",
+                                            color="#0d9488", lw=1.2))
         self.canvas.draw_idle()
 
     # ---- the cursor -----------------------------------------------------
@@ -601,7 +664,7 @@ class PlotCell(QtWidgets.QFrame):
         vals = self.read_cursor()
         if vals is not None:
             labs = [split_expr(t)[0] for t in self.st["traces"]]
-            self.win.log(f"Plot {self.name}: {self.which}="
+            self.win.log(f"View {self.name}: {self.which}="
                          f"{eng(self.st['cursor'])}  "
                          + "  ".join(f"{l}={eng(v)}"
                                      for l, v in zip(labs, vals)))
@@ -643,19 +706,19 @@ class PlotCell(QtWidgets.QFrame):
         try:
             v = num(txt.split(" ")[0].split("=")[-1])
         except Exception:                                    # noqa: BLE001
-            self.win.log(f"Plot {self.name}: '{txt}' is not a value of "
+            self.win.log(f"View {self.name}: '{txt}' is not a value of "
                          f"{m['pname']}")
             return self.redraw()
         self.st["pval"] = float(v)
         self.redraw()
         vals = self.read_cursor()
         if vals is None:
-            self.win.log(f"Plot {self.name}: no device at "
+            self.win.log(f"View {self.name}: no device at "
                          f"{m['pname']}={eng(v)} (outside the table, or "
                          f"unreachable at this x)")
         else:
             labs = [split_expr(t)[0] for t in self.st["traces"]]
-            self.win.log(f"Plot {self.name}: OFF-TRACE  {self.which}="
+            self.win.log(f"View {self.name}: OFF-TRACE  {self.which}="
                          f"{eng(self.st['cursor'])}  {m['pname']}={eng(v)}"
                          f"  " + "  ".join(f"{l}={eng(y)}"
                                            for l, y in zip(labs, vals)))
@@ -683,14 +746,14 @@ class PlotCell(QtWidgets.QFrame):
             roots, span = res
             if not roots:
                 self.win.log(
-                    f"Plot {self.name}: {lab}={eng(y)} is not reached on "
+                    f"View {self.name}: {lab}={eng(y)} is not reached on "
                     f"this curve" + (f"; it spans {eng(span[0])} .. "
                                      f"{eng(span[1])}" if span else ""))
                 return self.redraw()
             self.st["cursor"] = float(roots[0])
             self.redraw()
             self.win.log(
-                f"Plot {self.name}: {lab}={eng(y)}  ->  "
+                f"View {self.name}: {lab}={eng(y)}  ->  "
                 f"{self.which}={eng(roots[0])}"
                 + (f"   ({len(roots)} solutions: "
                    + ", ".join(eng(r) for r in roots)
@@ -701,13 +764,13 @@ class PlotCell(QtWidgets.QFrame):
             return
         res = self.solve_param(y)
         if res is None:
-            self.win.log(f"Plot {self.name}: the Parameter here "
+            self.win.log(f"View {self.name}: the Parameter here "
                          f"({m['pname'] or 'none'}) cannot be solved for")
             return self.redraw()
         roots, span = res
         if not roots:
             self.win.log(
-                f"Plot {self.name}: NO {m['pname']} gives {lab}={eng(y)} "
+                f"View {self.name}: NO {m['pname']} gives {lab}={eng(y)} "
                 f"at {self.which}={eng(self.st['cursor'])}"
                 + (f"; reachable there: {eng(span[0])} .. {eng(span[1])}"
                    if span else ""))
@@ -718,7 +781,7 @@ class PlotCell(QtWidgets.QFrame):
         self.st["pval"] = float(pick)
         self.redraw()
         self.win.log(
-            f"Plot {self.name}: {lab}={eng(y)} at {self.which}="
+            f"View {self.name}: {lab}={eng(y)} at {self.which}="
             f"{eng(self.st['cursor'])}  ->  {m['pname']}={eng(pick)}"
             + (f"   ({len(roots)} solutions: "
                + ", ".join(eng(r) for r in roots) + "; nearest taken)"
@@ -749,7 +812,7 @@ class PlotCell(QtWidgets.QFrame):
         point the chart drew, not of the rounding to whole fingers.
         """
         if not self.members or self.st["cursor"] is None:
-            self.win.log(f"Plot {self.name}: put the cursor on the plot "
+            self.win.log(f"View {self.name}: put the cursor on the plot "
                          f"first (click it), then Verify.")
             return
         m = self.member()
@@ -757,12 +820,12 @@ class PlotCell(QtWidgets.QFrame):
         d = self.devices_at(self.st["cursor"],
                             [pv if pv is not None else 0.0])
         if not np.isfinite(d["VGS"][0]):
-            self.win.log(f"Plot {self.name}: no device under the cursor "
+            self.win.log(f"View {self.name}: no device under the cursor "
                          f"to verify.")
             return
         L, VGS, VDS, VSB = (float(d[k][0])
                             for k in ("L", "VGS", "VDS", "VSB"))
-        self.win.log(f"Plot {self.name}: running ngspice at {m['dev']} "
+        self.win.log(f"View {self.name}: running ngspice at {m['dev']} "
                      f"L={eng(L)} VGS={eng(VGS)} VDS={eng(VDS)} "
                      f"VSB={eng(VSB)} ...")
         QtWidgets.QApplication.processEvents()
@@ -771,10 +834,10 @@ class PlotCell(QtWidgets.QFrame):
             cur = Cursor(m["sa"].dir)
             spice, why = cur.spice_at(L, VGS, VDS, VSB)
         except Exception as exc:                             # noqa: BLE001
-            self.win.log(f"Plot {self.name}: verify failed: {exc}")
+            self.win.log(f"View {self.name}: verify failed: {exc}")
             return
         if spice is None:
-            self.win.log(f"Plot {self.name}: ngspice did not verify: "
+            self.win.log(f"View {self.name}: ngspice did not verify: "
                          f"{why}")
             QtWidgets.QMessageBox.warning(
                 self, "Verify", f"ngspice could not verify this point:\n\n"
@@ -827,7 +890,7 @@ class PlotCell(QtWidgets.QFrame):
         bb.rejected.connect(dlg.reject)
         bb.accepted.connect(dlg.accept)
         v.addWidget(bb)
-        self.win.log(f"Plot {self.name}: verified -- worst table error "
+        self.win.log(f"View {self.name}: verified -- worst table error "
                      f"{worst[0]:.3g}% on {worst[1]}")
         dlg.exec()
 
@@ -847,7 +910,7 @@ class PlotCell(QtWidgets.QFrame):
                 self.compute()
             except ValueError as exc:
                 if not quiet:
-                    self.win.log(f"Plot {self.name}: {exc}")
+                    self.win.log(f"View {self.name}: {exc}")
         self.redraw()
 
 
@@ -872,70 +935,113 @@ class Window(QtWidgets.QMainWindow):
         self.active = None
         self._filling = False
 
-        # ---- centre: figure tabs over the log --------------------------
+        # ---- right: sheets of four views over the activity log ---------
         self.tabs = QtWidgets.QTabWidget()
+        self.tabs.setDocumentMode(True)
         add = QtWidgets.QToolButton()
-        add.setText("+")
+        add.setText("+ sheet")
+        add.setToolTip("a new sheet of four views")
         add.clicked.connect(self.add_figure)
         self.tabs.setCornerWidget(add)
         self.tabs.currentChanged.connect(self.on_tab)
         self.logbox = QtWidgets.QPlainTextEdit()
+        self.logbox.setObjectName("activity")
         self.logbox.setReadOnly(True)
-        self.logbox.setMaximumHeight(110)
+        self.logbox.setMaximumHeight(96)
+        logw = QtWidgets.QWidget()
+        lv = QtWidgets.QVBoxLayout(logw)
+        lv.setContentsMargins(0, 0, 0, 0)
+        lv.setSpacing(2)
+        lt = QtWidgets.QLabel("ACTIVITY")
+        lt.setObjectName("caption")
+        lv.addWidget(lt)
+        lv.addWidget(self.logbox)
         split = QtWidgets.QSplitter(_enum(QtCore.Qt, "Orientation",
                                           "Vertical"))
         split.addWidget(self.tabs)
-        split.addWidget(self.logbox)
+        split.addWidget(logw)
         split.setStretchFactor(0, 1)
 
-        # ---- right panel ------------------------------------------------
-        panel = QtWidgets.QWidget()
-        panel.setFixedWidth(350)
+        # ---- left: the sidebar, top to bottom in the order one works ----
+        panel = QtWidgets.QFrame()
+        panel.setObjectName("sidebar")
+        panel.setFixedWidth(360)
         pv = QtWidgets.QVBoxLayout(panel)
+        pv.setContentsMargins(14, 10, 14, 10)
+        pv.setSpacing(5)
+        head = QtWidgets.QLabel("gm/ID <span style='color:#5eead4'>·</span> "
+                                "SG13G2")
+        head.setObjectName("brand")
+        pv.addWidget(head)
+        sub = QtWidgets.QLabel("transistor sizing from simulated tables")
+        sub.setObjectName("tagline")
+        pv.addWidget(sub)
+
+        def step(n, title):
+            lab = QtWidgets.QLabel(f"<b>{n}</b>&nbsp;&nbsp;{title}")
+            lab.setObjectName("step")
+            pv.addWidget(lab)
+
+        step("1", "Active view")
         row = QtWidgets.QHBoxLayout()
+        row.setSpacing(4)
         self.slot_btn = []
-        for k, s in enumerate(SLOTS):
-            b = QtWidgets.QPushButton(f"Plot {s}")
+        for k, s_ in enumerate(SLOTS):
+            b = QtWidgets.QPushButton(s_)
+            b.setObjectName("seg")
             b.setCheckable(True)
+            b.setToolTip(f"make view {s_} of this sheet the one the "
+                         f"sidebar edits")
             b.clicked.connect(lambda _=False, i=k: self.select(
                 self.page().cells[i]))
             row.addWidget(b)
             self.slot_btn.append(b)
         pv.addLayout(row)
         row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Import:"))
+        lab = QtWidgets.QLabel("copy settings from")
+        lab.setObjectName("hint")
+        row.addWidget(lab)
         self.imp = QtWidgets.QComboBox()
         row.addWidget(self.imp, 1)
-        ok = QtWidgets.QPushButton("OK")
+        ok = QtWidgets.QPushButton("Copy")
         ok.clicked.connect(self.do_import)
         row.addWidget(ok)
         pv.addLayout(row)
 
-        box = QtWidgets.QGroupBox("LUT Settings")
-        form = QtWidgets.QGridLayout(box)
+        step("2", "Device")
+        form = QtWidgets.QGridLayout()
+        form.setHorizontalSpacing(8)
         self.dev = QtWidgets.QComboBox()
         self.dev.addItems(sorted(self.eng.tables))
         self.corner = QtWidgets.QComboBox()
         self.temp = QtWidgets.QComboBox()
-        self.all_c = QtWidgets.QCheckBox("All")
-        self.all_t = QtWidgets.QCheckBox("All")
+        self.all_c = QtWidgets.QCheckBox("every")
+        self.all_t = QtWidgets.QCheckBox("every")
+        self.all_c.setToolTip("one curve per process corner")
+        self.all_t.setToolTip("one curve per temperature")
         self.cmp_btn = QtWidgets.QToolButton()
-        self.cmp_btn.setText("Compare…")
-        self.cmp_btn.setToolTip("overlay several devices on one plot "
-                                "(Device Comparison)")
+        self.cmp_btn.setText("vs…")
+        self.cmp_btn.setToolTip("overlay several devices on one view")
         self.cmp_btn.clicked.connect(self.pick_compare)
-        form.addWidget(QtWidgets.QLabel("LUT"), 0, 0)
+        form.addWidget(QtWidgets.QLabel("model"), 0, 0)
         form.addWidget(self.dev, 0, 1)
         form.addWidget(self.cmp_btn, 0, 2)
-        form.addWidget(QtWidgets.QLabel("Corner"), 1, 0)
+        form.addWidget(QtWidgets.QLabel("corner"), 1, 0)
         form.addWidget(self.corner, 1, 1)
         form.addWidget(self.all_c, 1, 2)
-        form.addWidget(QtWidgets.QLabel("Temp (°C)"), 2, 0)
+        form.addWidget(QtWidgets.QLabel("°C"), 2, 0)
         form.addWidget(self.temp, 2, 1)
         form.addWidget(self.all_t, 2, 2)
-        pv.addWidget(box)
+        form.setColumnStretch(1, 1)
+        pv.addLayout(form)
 
+        step("3", "Operating point")
+        hint = QtWidgets.QLabel("leave one field empty: it becomes the "
+                                "x-axis")
+        hint.setObjectName("hint")
+        pv.addWidget(hint)
         form = QtWidgets.QGridLayout()
+        form.setHorizontalSpacing(8)
         self.size_kind = QtWidgets.QComboBox()
         self.size_kind.addItems(SIZE_KINDS)
         self.inv_kind = QtWidgets.QComboBox()
@@ -952,8 +1058,9 @@ class Window(QtWidgets.QMainWindow):
                 (QtWidgets.QLabel("VSB"), self.e_VSB)]):
             form.addWidget(lab, r, 0)
             form.addWidget(ed, r, 1)
-            ed.setPlaceholderText("empty = sweep")
+            ed.setPlaceholderText("sweep")
             ed.editingFinished.connect(self.on_fields)
+        form.setColumnStretch(1, 1)
         pv.addLayout(form)
         for w in (self.dev, self.corner, self.temp, self.size_kind,
                   self.inv_kind):
@@ -963,54 +1070,60 @@ class Window(QtWidgets.QMainWindow):
         self.all_c.toggled.connect(self.on_fields)
         self.all_t.toggled.connect(self.on_fields)
 
-        pv.addWidget(QtWidgets.QLabel("Results:"))
-        self.table = QtWidgets.QTableWidget(len(RESULTS), 3)
-        self.table.setHorizontalHeaderLabels(["Name", "Value", ""])
-        self.table.verticalHeader().setDefaultSectionSize(24)
-        self.table.setColumnWidth(0, 70)
-        self.table.setColumnWidth(1, 110)
-        self.table.setColumnWidth(2, 60)
+        step("4", "The device")
+        hint = QtWidgets.QLabel("double-click a row to plot it · "
+                                "right-click to overlay")
+        hint.setObjectName("hint")
+        pv.addWidget(hint)
+        self.table = QtWidgets.QTableWidget(len(RESULTS), 2)
+        self.table.setObjectName("results")
+        self.table.setHorizontalHeaderLabels(["quantity", "value"])
+        self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(22)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.setColumnWidth(0, 96)
+        self.table.setShowGrid(False)
+        self.table.setAlternatingRowColors(True)
+        self.table.setSelectionBehavior(_enum(
+            QtWidgets.QAbstractItemView, "SelectionBehavior", "SelectRows"))
         self.table.setEditTriggers(_enum(QtWidgets.QAbstractItemView,
                                          "EditTrigger", "NoEditTriggers"))
         for r, (n, _e, _u) in enumerate(RESULTS):
             self.table.setItem(r, 0, QtWidgets.QTableWidgetItem(n))
             self.table.setItem(r, 1, QtWidgets.QTableWidgetItem(""))
-            b = QtWidgets.QToolButton()
-            b.setText("Plot")
-            b.setPopupMode(_enum(QtWidgets.QToolButton,
-                                 "ToolButtonPopupMode", "MenuButtonPopup"))
-            menu = QtWidgets.QMenu(b)
-            menu.addAction("Add to this plot").triggered.connect(
-                lambda _=False, nm=n: self.plot(nm, add=True))
-            b.setMenu(menu)
-            b.clicked.connect(lambda _=False, nm=n: self.plot(nm))
-            self.table.setCellWidget(r, 2, b)
+        self.table.cellDoubleClicked.connect(
+            lambda r, _c: self.plot(RESULTS[r][0]))
+        self.table.setContextMenuPolicy(_enum(
+            QtCore.Qt, "ContextMenuPolicy", "CustomContextMenu"))
+        self.table.customContextMenuRequested.connect(self.result_menu)
         pv.addWidget(self.table, 1)
-        row = QtWidgets.QHBoxLayout()
-        row.addWidget(QtWidgets.QLabel("Y-Expr"))
+
+        step("5", "Any expression")
         self.yexpr = QtWidgets.QLineEdit()
         self.yexpr.setPlaceholderText("gm/ID*fT    or    Vov = VGS - VTH")
         self.yexpr.returnPressed.connect(lambda: self.plot(
             self.yexpr.text()))
-        row.addWidget(self.yexpr, 1)
-        pv.addLayout(row)
+        pv.addWidget(self.yexpr)
         row = QtWidgets.QHBoxLayout()
-        b = QtWidgets.QPushButton("Plot")
+        b = QtWidgets.QPushButton("Draw")
+        b.setObjectName("primary")
         b.clicked.connect(lambda: self.plot(self.yexpr.text()))
         row.addWidget(b)
-        b = QtWidgets.QPushButton("Add")
+        b = QtWidgets.QPushButton("Overlay")
         b.clicked.connect(lambda: self.plot(self.yexpr.text(), add=True))
         row.addWidget(b)
-        b = QtWidgets.QPushButton("Clear plot")
+        b = QtWidgets.QPushButton("Clear view")
         b.clicked.connect(self.clear_plot)
         row.addWidget(b)
         pv.addLayout(row)
 
         central = QtWidgets.QWidget()
         h = QtWidgets.QHBoxLayout(central)
-        h.addWidget(split, 1)
+        h.setContentsMargins(0, 0, 8, 6)
         h.addWidget(panel)
+        h.addWidget(split, 1)
         self.setCentralWidget(central)
+        self.setStyleSheet(STYLE)
 
         m = self.menuBar().addMenu("File")
         for text, fn in (("Save State...", self.save_state),
@@ -1031,8 +1144,22 @@ class Window(QtWidgets.QMainWindow):
 
     # ---- plumbing -------------------------------------------------------
     def log(self, msg):
-        t = datetime.datetime.now().strftime("%d-%m-%Y %H:%M:%S")
-        self.logbox.appendPlainText(f"[{t}] - {msg}")
+        t = datetime.datetime.now().strftime("%H:%M:%S")
+        self.logbox.appendPlainText(f"{t}   {msg}")
+
+    def result_menu(self, pos):
+        r = self.table.rowAt(pos.y())
+        if r < 0:
+            return
+        n = RESULTS[r][0]
+        menu = QtWidgets.QMenu(self)
+        menu.addAction(f"View {n}").triggered.connect(
+            lambda _=False: self.plot(n))
+        menu.addAction(f"Overlay {n} on this view").triggered.connect(
+            lambda _=False: self.plot(n, add=True))
+        menu.exec(self.table.viewport().mapToGlobal(pos)) \
+            if hasattr(menu, "exec") else menu.exec_(
+                self.table.viewport().mapToGlobal(pos))
 
     def page(self):
         return self.tabs.currentWidget()
@@ -1043,7 +1170,7 @@ class Window(QtWidgets.QMainWindow):
         dev = self.dev.currentText() if hasattr(self, "dev") else ""
         for c in pg.cells:
             c.st["dev"] = dev
-        self.tabs.addTab(pg, f"Figure {n}")
+        self.tabs.addTab(pg, f"Sheet {n}")
         self.tabs.setCurrentWidget(pg)
 
     def on_tab(self, _):
@@ -1063,10 +1190,10 @@ class Window(QtWidgets.QMainWindow):
             c.mark(c is cell)
         pg = self.page()
         for b, c in zip(self.slot_btn, pg.cells):
-            b.setText(f"Plot {c.name}")
+            b.setText(c.name[-1])
             b.setChecked(c is cell)
         self.imp.clear()
-        self.imp.addItems([f"Plot {c.name}" for c in self.all_cells()
+        self.imp.addItems([f"View {c.name}" for c in self.all_cells()
                            if c is not cell])
         self.show_state(cell.st)
 
@@ -1090,7 +1217,7 @@ class Window(QtWidgets.QMainWindow):
         # picking ONE device from the dropdown ends a comparison
         if self.active is not None:
             self.active.st["devs"] = []
-        self.cmp_btn.setText("Compare…")
+        self.cmp_btn.setText("vs…")
 
     def pick_compare(self):
         """choose the set of devices to overlay (Device Comparison)"""
@@ -1124,15 +1251,15 @@ class Window(QtWidgets.QMainWindow):
         if len(picked) == 1:
             st["dev"] = picked[0]
         st["pval"] = None
-        self.cmp_btn.setText(f"Compare ({len(picked)})" if len(picked) > 1
-                             else "Compare…")
+        self.cmp_btn.setText(f"vs {len(picked)}" if len(picked) > 1
+                             else "vs…")
         self.active.load(st)
         self.show_state(st)
 
     def show_state(self, st):
         self._filling = True
         n = len(st.get("devs") or [])
-        self.cmp_btn.setText(f"Compare ({n})" if n > 1 else "Compare…")
+        self.cmp_btn.setText(f"vs {n}" if n > 1 else "vs…")
         if st["dev"] and self.dev.findText(st["dev"]) >= 0:
             self.dev.setCurrentText(st["dev"])
         self.fill_corner_temp()
@@ -1180,7 +1307,7 @@ class Window(QtWidgets.QMainWindow):
             try:
                 cell.compute()
             except Exception as exc:                         # noqa: BLE001
-                self.log(f"Plot {cell.name}: {exc}")
+                self.log(f"View {cell.name}: {exc}")
                 cell.members, cell.xs, cell.ys = [], None, []
             cell.redraw()
 
@@ -1221,12 +1348,12 @@ class Window(QtWidgets.QMainWindow):
             cell.compute()
         except Exception as exc:                             # noqa: BLE001
             cell.st["traces"] = old
-            self.log(f"Plot {cell.name}: {exc}")
+            self.log(f"View {cell.name}: {exc}")
             return
         if cell.st["cursor"] is None:
             cell.st["cursor"] = float(cell.xs[len(cell.xs) // 2])
         cell.redraw()
-        self.log(f"Plot {cell.name}: {', '.join(cell.st['traces'])} "
+        self.log(f"View {cell.name}: {', '.join(cell.st['traces'])} "
                  f"versus {cell.which}, {len(cell.members)} curve set(s)")
 
     def clear_plot(self):
@@ -1236,15 +1363,15 @@ class Window(QtWidgets.QMainWindow):
 
     def do_import(self):
         src = [c for c in self.all_cells()
-               if f"Plot {c.name}" == self.imp.currentText()]
+               if f"View {c.name}" == self.imp.currentText()]
         if not src or self.active is None:
             return
         st = json.loads(json.dumps(src[0].st))
         st["traces"], st["cursor"] = list(self.active.st["traces"]), None
         self.active.load(st)
         self.show_state(self.active.st)
-        self.log(f"Plot {self.active.name}: settings imported from "
-                 f"Plot {src[0].name}")
+        self.log(f"View {self.active.name}: settings imported from "
+                 f"View {src[0].name}")
 
     def save_state(self, path=None):
         if not path:
@@ -1297,7 +1424,7 @@ class Window(QtWidgets.QMainWindow):
             for r in np.column_stack(cols):
                 fh.write(",".join("" if not np.isfinite(v) else f"{v:.8g}"
                                   for v in r) + "\n")
-        self.log(f"Plot {c.name}: data written to {path}")
+        self.log(f"View {c.name}: data written to {path}")
 
     def save_png(self, path=None):
         c = self.active
@@ -1308,7 +1435,7 @@ class Window(QtWidgets.QMainWindow):
                 self, "Save picture", f"plot_{c.name}.png", "PNG (*.png)")
         if path:
             c.fig.savefig(path, dpi=150)
-            self.log(f"Plot {c.name}: picture written to {path}")
+            self.log(f"View {c.name}: picture written to {path}")
 
 
 def selftest(root, shot):
